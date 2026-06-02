@@ -34,7 +34,8 @@ Unlike simple file organization scripts, FileOrganizer features collision detect
 - ✅ **Collision Handling** — Smart rename (adds _1, _2, etc.) to prevent overwrites
 - ✅ **Dry-Run Mode** — Preview changes before actually moving files
 - ✅ **Comprehensive Logging** — Track all operations with timestamps in `logs/` folder
-- ✅ **Custom Configuration** — Easily modify rules in `config.json`
+- ✅ **Embedded Default Rules** — Works out of the box without requiring `config.json`
+- ✅ **Optional Custom Configuration** — You can still pass `--config your-rules.json`
 - ✅ **Error Handling** — Gracefully handles edge cases and reports issues
 - ✅ **Task Scheduler Ready** — Can be scheduled via cron/Task Scheduler
 - ✅ **Cross-Platform** — Works on Windows, Linux, and macOS
@@ -62,7 +63,8 @@ Unlike simple file organization scripts, FileOrganizer features collision detect
 ```
 Syntecxhub_FileOrganizer/
 ├── fileorganizer.py        # Main application (~300 lines)
-├── config.json             # Organization rules configuration
+├── config.json             # Optional external organization rules
+├── undo_move.py            # Helper script to restore files to root (manual undo)
 ├── requirements.txt        # Python dependencies
 ├── README.md               # This file
 ├── LICENSE                 # MIT License
@@ -106,8 +108,11 @@ cd Syntecxhub_FileOrganizer
 # Install dependencies
 pip install -r requirements.txt
 
-# Run the app
+# Run the app (preview)
 python fileorganizer.py "C:\Users\YourName\Downloads" --dry-run
+
+# Run the app (actual move)
+python fileorganizer.py "C:\Users\YourName\Downloads"
 ```
 
 **Requirements:**
@@ -134,12 +139,23 @@ python fileorganizer.py "C:\Path\To\Folder" --config my-config.json
 python fileorganizer.py "C:\Path\To\Folder" --verbose
 ```
 
+### Windows Notes (Important)
+
+- If your path contains spaces, wrap it in quotes:
+
+```bash
+python fileorganizer.py "C:\Users\HP\Downloads\New folder"
+```
+
+- On Windows PowerShell, do **not** run `/usr/bin/env python3 ...`.
+  Use `python fileorganizer.py ...` or `py -3 fileorganizer.py ...`.
+
 ### Command-Line Arguments
 
 | Argument | Description |
 |----------|-------------|
 | `directory` | **Required** — Folder to organize |
-| `--config FILE` | Path to JSON config (default: `config.json`) |
+| `--config FILE` | Optional JSON config override (default fallback: embedded rules) |
 | `--dry-run` | Preview changes without moving files |
 | `--verbose` | Enable detailed logging |
 
@@ -266,8 +282,17 @@ Add to crontab (`crontab -e`):
 
 ### Files not moving
 - ✅ Use `--dry-run` to preview first
-- ✅ Check if files match extensions in `config.json`
+- ✅ Run once **without** `--dry-run` for actual moves
+- ✅ Check if files match extension rules (embedded defaults or your custom config)
 - ✅ Look for errors in `logs/` folder
+
+### `error: unrecognized arguments: folder`
+- ✅ This happens when a folder path contains spaces but is not quoted
+- ✅ Correct: `python fileorganizer.py "C:\Users\HP\Downloads\New folder"`
+
+### `/usr/bin/env` not recognized (Windows)
+- ✅ This is a Unix-style launcher and is not valid in PowerShell
+- ✅ Use: `python fileorganizer.py "C:\Path\To\Folder"`
 
 ### Collision handling not working
 - ✅ Check write permissions on destination
