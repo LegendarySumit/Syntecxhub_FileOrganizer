@@ -1,8 +1,4 @@
 #!/usr/bin/env python3
-"""
-FileOrganizer - Intelligent File Organization Script
-Automatically organizes files into subfolders by extension.
-"""
 
 import os
 import shutil
@@ -16,32 +12,58 @@ from typing import Dict, List, Tuple
 
 class FileOrganizer:
     """Main FileOrganizer class handling file organization logic."""
-    
+    # Default configuration embedded to avoid external config.json requirement
+    DEFAULT_CONFIG = {
+        "extensions": {
+            "Images": ["jpg", "jpeg", "png", "gif", "bmp", "svg", "webp", "ico"],
+            "Documents": ["pdf", "doc", "docx", "txt", "xls", "xlsx", "ppt", "pptx"],
+            "Videos": ["mp4", "avi", "mkv", "mov", "wmv", "flv", "webm"],
+            "Audio": ["mp3", "wav", "flac", "aac", "ogg", "m4a", "wma"],
+            "Archives": ["zip", "rar", "7z", "tar", "gz", "bz2", "iso"],
+            "Code": ["py", "js", "java", "cpp", "c", "html", "css", "json", "xml"],
+            "Executables": ["exe", "bat", "sh", "cmd", "msi", "app"],
+            "Folders": ["folder"]
+        },
+        "default_category": "Other",
+        "exclude_files": [".DS_Store", "Thumbs.db"],
+        "create_empty_folders": False,
+        "log_directory": "logs"
+    }
+
     def __init__(self, config_path: str = "config.json"):
+        """Initialize FileOrganizer with configuration.
+
+        The logger is set up first so configuration-loading can safely log warnings.
+        If the provided config file is missing, the embedded DEFAULT_CONFIG is used.
         """
-        Initialize FileOrganizer with configuration.
-        
-        Args:
-            config_path: Path to configuration JSON file
-        """
-        self.config = self._load_config(config_path)
         self.logger = self._setup_logger()
+        try:
+            self.config = self._load_config(config_path)
+        except Exception:
+            # If config is invalid, fall back to default
+            self.logger.warning("Falling back to embedded default configuration.")
+            self.config = self.DEFAULT_CONFIG
+
         self.dry_run = False
         self.moved_files: List[Tuple[str, str]] = []
         self.skipped_files: List[str] = []
         self.collisions: List[Tuple[str, str]] = []
     
     def _load_config(self, config_path: str) -> Dict:
-        """Load configuration from JSON file."""
-        try:
-            with open(config_path, 'r') as f:
-                return json.load(f)
-        except FileNotFoundError:
-            self.logger.error(f"Config file not found: {config_path}")
-            raise
-        except json.JSONDecodeError:
-            self.logger.error(f"Invalid JSON in config file: {config_path}")
-            raise
+        """Load configuration from JSON file or return default when missing.
+
+        Raises JSONDecodeError if the file exists but contains invalid JSON.
+        """
+        if os.path.exists(config_path):
+            try:
+                with open(config_path, 'r', encoding='utf-8') as f:
+                    return json.load(f)
+            except json.JSONDecodeError:
+                self.logger.error(f"Invalid JSON in config file: {config_path}")
+                raise
+        else:
+            self.logger.warning(f"Config file not found: {config_path} — using embedded defaults")
+            return self.DEFAULT_CONFIG
     
     def _setup_logger(self) -> logging.Logger:
         """Setup logging configuration."""
@@ -130,7 +152,7 @@ class FileOrganizer:
         """
         try:
             if self.dry_run:
-                self.logger.info(f"[DRY-RUN] Would move: {source} → {destination}")
+                self.logger.info(f"[DRY-RUN] Would move: {source} -> {destination}")
                 self.moved_files.append((source, destination))
                 return True
             
@@ -143,7 +165,7 @@ class FileOrganizer:
             
             # Move the file
             shutil.move(source, destination)
-            self.logger.info(f"Moved: {source} → {destination}")
+            self.logger.info(f"Moved: {source} -> {destination}")
             self.moved_files.append((source, destination))
             return True
             
